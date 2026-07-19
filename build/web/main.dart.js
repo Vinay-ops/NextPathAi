@@ -9299,7 +9299,7 @@ var $async$a8E=A.z(function(a,b){if(a===1)return A.A(b,r)
 for(;;)switch(s){case 0:if($.a3==null)A.Yj()
 $.a3.toString
 s=2
-return A.E($.aRK().EC(0,".env"),$async$a8E)
+return A.E($.aRK().EC(0,"env.txt"),$async$a8E)
 case 2:s=3
 return A.E(A.ag2(A.b3Z()),$async$a8E)
 case 3:if($.a3==null)A.Yj()
