@@ -10,7 +10,7 @@ import 'providers/career_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await dotenv.load(fileName: 'env.txt');
+  await dotenv.load(fileName: 'assets/env.txt');
 
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,

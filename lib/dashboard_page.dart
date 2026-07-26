@@ -432,14 +432,7 @@ class MiddleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(flex: 1, child: SizedBox()),
-        SizedBox(width: 24),
-        Expanded(flex: 2, child: LearningPath()),
-      ],
-    );
+    return const LearningPath();
   }
 }
 

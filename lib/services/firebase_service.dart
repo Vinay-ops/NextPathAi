@@ -84,12 +84,52 @@ class FirebaseService {
     await _firestore.collection('users').doc(uid).collection('assessments').add(assessment);
   }
 
+  Future<Map<String, dynamic>?> getLatestAssessment(String uid) async {
+    final snapshot = await _firestore.collection('users')
+        .doc(uid)
+        .collection('assessments')
+        .orderBy('timestamp', descending: true)
+        .limit(1)
+        .get();
+    if (snapshot.docs.isNotEmpty) {
+      return snapshot.docs.first.data();
+    }
+    return null;
+  }
+
   Future<void> saveSavedCareer(String uid, Map<String, dynamic> career) async {
     await _firestore.collection('users').doc(uid).collection('savedCareers').add(career);
   }
 
-  Future<void> saveChatHistory(String uid, List<Map<String, String>> history) async {
-    await _firestore.collection('users').doc(uid).set({'chatHistory': history}, SetOptions(merge: true));
+  // Chat session methods
+  Future<String> saveChatSession(String uid, List<Map<String, dynamic>> messages, {String? sessionId}) async {
+    final col = _firestore.collection('users').doc(uid).collection('chatSessions');
+    final data = {
+      'messages': messages,
+      'updatedAt': DateTime.now().toIso8601String(),
+      'preview': messages.isNotEmpty
+          ? (messages.firstWhere((m) => m['isUser'] == true, orElse: () => messages.first)['text'] as String? ?? '')
+                .substring(0, messages.first['text'].toString().length.clamp(0, 60))
+          : 'Empty session',
+    };
+    if (sessionId != null) {
+      await col.doc(sessionId).set(data, SetOptions(merge: true));
+      return sessionId;
+    } else {
+      data['createdAt'] = DateTime.now().toIso8601String();
+      final doc = await col.add(data);
+      return doc.id;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getAllChatSessions(String uid) async {
+    final snapshot = await _firestore
+        .collection('users')
+        .doc(uid)
+        .collection('chatSessions')
+        .orderBy('updatedAt', descending: true)
+        .get();
+    return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
   }
 
   Future<List<Map<String, dynamic>>> getSavedCareers(String uid) async {

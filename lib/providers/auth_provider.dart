@@ -34,6 +34,13 @@ class AuthProvider with ChangeNotifier {
     try {
       final userCredential = await _firebaseService.signInWithGoogle();
       _user = userCredential.user;
+      if (_user != null) {
+        await _firebaseService.saveUserData(_user!.uid, {
+          'email': _user!.email,
+          'displayName': _user!.displayName ?? 'Demo User',
+          'lastSignIn': DateTime.now().toIso8601String(),
+        });
+      }
     } catch (e) {
       _errorMessage = e.toString();
     } finally {
@@ -66,6 +73,13 @@ class AuthProvider with ChangeNotifier {
     try {
       final userCredential = await _firebaseService.signUpWithEmail(email, password);
       _user = userCredential.user;
+      if (_user != null) {
+        await _firebaseService.saveUserData(_user!.uid, {
+          'email': email,
+          'displayName': 'Demo User',
+          'createdAt': DateTime.now().toIso8601String(),
+        });
+      }
     } catch (e) {
       _errorMessage = _formatAuthError(e);
     } finally {

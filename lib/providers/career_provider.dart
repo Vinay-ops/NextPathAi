@@ -4,10 +4,40 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../services/groq_service.dart';
 import '../services/prompt_service.dart';
+import '../services/firebase_service.dart';
 
 class CareerProvider extends ChangeNotifier {
   final GroqService _groqService = GroqService();
   final PromptService _promptService = PromptService();
+  final FirebaseService _firebaseService = FirebaseService();
+
+  CareerProvider() {
+    _init();
+  }
+
+  void _init() {
+    if (_firebaseService.isInitialized) {
+      _firebaseService.authStateChanges.listen((user) {
+        if (user != null) {
+          loadUserData();
+        } else {
+          savedCareers.clear();
+          chatMessages.clear();
+          userProfile = {
+            'displayName': 'Demo User',
+            'email': 'demo@nextpath.ai',
+            'university': '',
+            'phone': '',
+            'classYear': '',
+            'gpa': '',
+            'twoFactorAuth': false,
+            'aiDataUsage': true,
+          };
+          notifyListeners();
+        }
+      });
+    }
+  }
 
   Map<String, dynamic>? assessmentResult;
   Map<String, dynamic>? recommendationResult;
@@ -25,6 +55,8 @@ class CareerProvider extends ChangeNotifier {
   List<Map<String, dynamic>> chatMessages = [];
   List<Map<String, dynamic>> savedCareers = [];
   Map<String, dynamic>? lastAssessmentAnswers;
+  String? currentSessionId;
+  List<Map<String, dynamic>> chatSessions = [];
 
   Map<String, dynamic> userProfile = {
     'displayName': 'Demo User',
@@ -60,9 +92,59 @@ class CareerProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> loadUserData() async {
+    final user = _firebaseService.currentUser;
+    if (user != null) {
+      try {
+        final userData = await _firebaseService.getUserData(user.uid);
+        if (userData.exists) {
+          final data = userData.data() as Map<String, dynamic>? ?? {};
+          if (data.containsKey('chatHistory')) {
+            chatMessages = List<Map<String, dynamic>>.from(data['chatHistory']);
+          }
+          data.forEach((key, value) {
+            if (key != 'chatHistory' && userProfile.containsKey(key)) {
+              userProfile[key] = value;
+            }
+          });
+          notifyListeners();
+        }
+        
+        final saved = await _firebaseService.getSavedCareers(user.uid);
+        savedCareers = saved;
+        
+        final latestAssessment = await _firebaseService.getLatestAssessment(user.uid);
+        if (latestAssessment != null) {
+          if (latestAssessment['answers'] != null) {
+            lastAssessmentAnswers = Map<String, dynamic>.from(latestAssessment['answers']);
+          }
+          if (latestAssessment['assessment'] != null) {
+            assessmentResult = Map<String, dynamic>.from(latestAssessment['assessment']);
+          }
+          if (latestAssessment['recommendations'] != null) {
+            recommendationResult = Map<String, dynamic>.from(latestAssessment['recommendations']);
+          }
+        }
+        
+        notifyListeners();
+      } catch (e) {
+        if (kDebugMode) {
+          print('Error loading user data: $e');
+        }
+      }
+    }
+  }
+
   void updateProfile(Map<String, dynamic> updates) {
     userProfile = {...userProfile, ...updates};
     notifyListeners();
+    
+    final user = _firebaseService.currentUser;
+    if (user != null) {
+      _firebaseService.saveUserData(user.uid, userProfile).catchError((e) {
+        if (kDebugMode) print('Failed to save profile: $e');
+      });
+    }
   }
 
   void addAcademicEntry(String institution, String degree, String period) {
@@ -83,12 +165,22 @@ class CareerProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void saveCareer(Map<String, dynamic> career) {
+  void saveCareer(Map<String, dynamic> career) async {
     final title = career['title'] as String? ?? '';
     if (title.isEmpty) return;
     if (savedCareers.any((c) => c['title'] == title)) return;
     savedCareers.add(Map<String, dynamic>.from(career));
     notifyListeners();
+
+    final user = _firebaseService.currentUser;
+    if (user != null) {
+      try {
+        await _firebaseService.saveSavedCareer(user.uid, career);
+      } catch (e) {
+        if (kDebugMode) print('Failed to save career to Firestore: $e');
+        _setError('Failed to save to cloud: $e');
+      }
+    }
   }
 
   void removeSavedCareer(String title) {
@@ -116,6 +208,21 @@ class CareerProvider extends ChangeNotifier {
       final recommendationsPrompt =
           _promptService.getCareerRecommendationsPrompt(profileForRecommendations);
       recommendationResult = await _groqService.getChatCompletion(recommendationsPrompt);
+
+      final user = _firebaseService.currentUser;
+      if (user != null) {
+        try {
+          await _firebaseService.saveAssessment(user.uid, {
+            'answers': answers,
+            'assessment': assessmentResult,
+            'recommendations': recommendationResult,
+            'timestamp': DateTime.now().toIso8601String(),
+          });
+        } catch (e) {
+          if (kDebugMode) print('Failed to save assessment to Firestore: $e');
+          _setError('Failed to save assessment: $e');
+        }
+      }
     } catch (e) {
       _setError('Assessment failed: $e');
       if (kDebugMode) {
@@ -446,6 +553,7 @@ class CareerProvider extends ChangeNotifier {
     chatMessages.add({
       'text': message,
       'isUser': true,
+      'timestamp': DateTime.now().toIso8601String(),
     });
     isLoadingChat = true;
     _setError(null);
@@ -462,11 +570,26 @@ class CareerProvider extends ChangeNotifier {
       chatMessages.add({
         'text': response,
         'isUser': false,
+        'timestamp': DateTime.now().toIso8601String(),
       });
+
+      final user = _firebaseService.currentUser;
+      if (user != null) {
+        try {
+          currentSessionId = await _firebaseService.saveChatSession(
+            user.uid,
+            chatMessages,
+            sessionId: currentSessionId,
+          );
+        } catch (e) {
+          if (kDebugMode) print('Failed to save chat session: $e');
+        }
+      }
     } catch (e) {
       chatMessages.add({
         'text': 'Sorry, I encountered an error. Please try again.',
         'isUser': false,
+        'timestamp': DateTime.now().toIso8601String(),
       });
       _setError('Chat error: $e');
     } finally {
@@ -475,11 +598,26 @@ class CareerProvider extends ChangeNotifier {
     }
   }
 
-  void clearChat() {
+  Future<void> clearChat() async {
+    // Archive current session before clearing
+    final user = _firebaseService.currentUser;
+    if (user != null && chatMessages.length > 1) {
+      try {
+        await _firebaseService.saveChatSession(
+          user.uid,
+          chatMessages,
+          sessionId: currentSessionId,
+        );
+      } catch (e) {
+        if (kDebugMode) print('Failed to archive session: $e');
+      }
+    }
+    currentSessionId = null;
     chatMessages = [
       {
-        'text': 'Chat cleared. How can I help with your career today?',
+        'text': 'New session started. How can I help with your career today?',
         'isUser': false,
+        'timestamp': DateTime.now().toIso8601String(),
       },
     ];
     notifyListeners();
@@ -494,6 +632,29 @@ class CareerProvider extends ChangeNotifier {
       });
       notifyListeners();
     }
+  }
+
+  Future<void> getAllChatSessions() async {
+    final user = _firebaseService.currentUser;
+    if (user != null) {
+      try {
+        chatSessions = await _firebaseService.getAllChatSessions(user.uid);
+        notifyListeners();
+      } catch (e) {
+        if (kDebugMode) print('Failed to load chat sessions: $e');
+      }
+    }
+  }
+
+  void loadChatSession(Map<String, dynamic> session) {
+    currentSessionId = session['id'] as String?;
+    final msgs = session['messages'];
+    if (msgs != null) {
+      chatMessages = List<Map<String, dynamic>>.from(msgs);
+    } else {
+      chatMessages = [];
+    }
+    notifyListeners();
   }
 
   String? get topRecommendedCareer {

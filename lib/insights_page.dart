@@ -87,115 +87,119 @@ class _InsightsPageState extends State<InsightsPage> with SingleTickerProviderSt
   }
 
   Widget _buildTrendsTab(CareerProvider provider) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Search for a Career', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 20),
-              TextField(
-                controller: _careerController,
-                decoration: const InputDecoration(
-                  labelText: 'Career Title',
-                  hintText: 'e.g., Software Engineer, Data Scientist',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: provider.isLoadingTrends
-                      ? null
-                      : () async {
-                          try {
-                            await provider.getCareerTrends(_careerController.text);
-                          } catch (e) {
-                            if (mounted) {
-                              showAppSnackBar(context, provider.errorMessage ?? e.toString(), isError: true);
-                            }
-                          }
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0052CC),
-                    padding: const EdgeInsets.symmetric(vertical: 18),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Search for a Career', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 20),
+                TextField(
+                  controller: _careerController,
+                  decoration: const InputDecoration(
+                    labelText: 'Career Title',
+                    hintText: 'e.g., Software Engineer, Data Scientist',
+                    border: OutlineInputBorder(),
                   ),
-                  child: provider.isLoadingTrends
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text('Get Insights', style: TextStyle(fontSize: 16, color: Colors.white)),
                 ),
-              ),
-            ],
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: provider.isLoadingTrends
+                        ? null
+                        : () async {
+                            try {
+                              await provider.getCareerTrends(_careerController.text);
+                            } catch (e) {
+                              if (mounted) {
+                                showAppSnackBar(context, provider.errorMessage ?? e.toString(), isError: true);
+                              }
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0052CC),
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: provider.isLoadingTrends
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : const Text('Get Insights', style: TextStyle(fontSize: 16, color: Colors.white)),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        if (provider.careerTrends != null) ...[
-          const SizedBox(height: 32),
-          _buildTrendsResults(provider.careerTrends!),
+          if (provider.careerTrends != null) ...[
+            const SizedBox(height: 32),
+            _buildTrendsResults(provider.careerTrends!),
+          ],
         ],
-      ],
+      ),
     );
   }
 
   Widget _buildCompareTab(CareerProvider provider) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Compare Two Careers', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 20),
-              TextField(
-                controller: _career1Controller,
-                decoration: const InputDecoration(labelText: 'Career 1', border: OutlineInputBorder()),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _career2Controller,
-                decoration: const InputDecoration(labelText: 'Career 2', border: OutlineInputBorder()),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: provider.isLoadingComparison
-                      ? null
-                      : () async {
-                          try {
-                            await provider.compareCareers(_career1Controller.text, _career2Controller.text);
-                          } catch (e) {
-                            if (mounted) {
-                              showAppSnackBar(context, provider.errorMessage ?? e.toString(), isError: true);
-                            }
-                          }
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0052CC),
-                    padding: const EdgeInsets.symmetric(vertical: 18),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: provider.isLoadingComparison
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text('Compare Careers', style: TextStyle(fontSize: 16, color: Colors.white)),
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Compare Two Careers', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 20),
+                TextField(
+                  controller: _career1Controller,
+                  decoration: const InputDecoration(labelText: 'Career 1', border: OutlineInputBorder()),
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _career2Controller,
+                  decoration: const InputDecoration(labelText: 'Career 2', border: OutlineInputBorder()),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: provider.isLoadingComparison
+                        ? null
+                        : () async {
+                            try {
+                              await provider.compareCareers(_career1Controller.text, _career2Controller.text);
+                            } catch (e) {
+                              if (mounted) {
+                                showAppSnackBar(context, provider.errorMessage ?? e.toString(), isError: true);
+                              }
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0052CC),
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: provider.isLoadingComparison
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : const Text('Compare Careers', style: TextStyle(fontSize: 16, color: Colors.white)),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        if (provider.careerComparison != null) ...[
-          const SizedBox(height: 32),
-          _buildComparisonResults(provider.careerComparison!),
+          if (provider.careerComparison != null) ...[
+            const SizedBox(height: 32),
+            _buildComparisonResults(provider.careerComparison!),
+          ],
         ],
-      ],
+      ),
     );
   }
 

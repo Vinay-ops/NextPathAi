@@ -1,0 +1,20 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // This rule allows any authenticated user to read and write to their own user document
+    // and any subcollections inside their document (like 'savedCareers' or 'assessments').
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      match /{document=**} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+    
+    // Default deny for all other collections to keep your database secure
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
